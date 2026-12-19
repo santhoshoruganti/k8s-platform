@@ -10,7 +10,18 @@ Back to [ARCHITECTURE.md](../../ARCHITECTURE.md).
 | argocd | `argocd` | helmfile | `helmfile.yaml.gotmpl` release `argocd` | `charts/vendor/argo-cd` | `apps/argocd/values.yaml`, `values-dev.yaml.gotmpl` |
 | platform-apps (root) | `argocd` | helmfile, inside the argocd release | `apps/argocd/values-dev.yaml.gotmpl` → `extraObjects` | (plain manifests) | `argocd-apps/dev/` |
 | backstage | `backstage` | Argo CD | `argocd-apps/dev/backstage.yaml` | `charts/vendor/backstage` | `apps/backstage/values.yaml`, `values-dev.yaml` |
+| tenants | `app-*`, `tools-*` | Argo CD | `argocd-apps/dev/tenants.yaml` | (plain YAML) | `tenants/*.yaml` |
 | monitoring | `monitoring` | Argo CD | `argocd-apps/dev/monitoring.yaml` | `charts/vendor/kube-prometheus-stack` | `apps/monitoring/values.yaml`, `values-dev.yaml` |
+
+## Projects (who may deploy where)
+
+| Project | Source repos | Allowed namespaces | Cluster-wide objects |
+|---|---|---|---|
+| `platform` | this repo | argocd, backstage, monitoring, kube-system, app-\*, tools-\* | all |
+| `apps` | `github.com/santhoshoruganti/*` | app-\* | none; ResourceQuota/LimitRange blocked |
+| `tools` | `github.com/santhoshoruganti/*` | tools-\* | none; ResourceQuota/LimitRange blocked |
+
+Defined in `apps/argocd/values-dev.yaml.gotmpl` (created by helmfile, before any sync).
 
 ## App of apps
 

@@ -119,6 +119,8 @@ Short records of *why*, so later changes don't undo them by accident.
 | Backstage CSP `upgrade-insecure-requests: false` | Over plain http the browser otherwise upgrades script URLs to https and the page stays blank | `apps/backstage/values-dev.yaml` |
 | Prometheus operator admission webhook off | Its certificate-patching jobs fight Argo CD's self-heal | `apps/monitoring/values.yaml` |
 | minikube control-plane scrapes off | minikube binds them to 127.0.0.1; their "down" alerts would fire forever | `apps/monitoring/values-dev.yaml` |
+| Argo CD projects `platform` / `apps` / `tools` | Other repos may only deploy namespaced objects into `app-*` / `tools-*`, never into platform namespaces | `apps/argocd/values-dev.yaml.gotmpl` |
+| Tenant namespaces created by the platform, with quota + LimitRange | One app can't starve the others; apps can't raise their own limits | `tenants/` |
 | minikube 6 CPU / 6 GB | At 2 CPU / 4 GB the API server stalled once monitoring started | `bootstrap/minikube-start.sh` |
 
 ## 6. Keeping the docs useful

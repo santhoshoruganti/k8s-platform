@@ -12,7 +12,7 @@ A local Kubernetes platform on minikube, in two layers:
 | `argocd` | `argocd` | charts/vendor/argo-cd 10.20.12 | helmfile | ✅ |
 | `backstage` | `backstage` | charts/vendor/backstage 2.13.0 | Argo CD | ✅ |
 | `monitoring` | `monitoring` | charts/vendor/kube-prometheus-stack 96.9.0 | Argo CD | ✅ |
-| stateless demo apps | `apps` | `charts/stateless-app` | | planned |
+| `tenants` | `app-*`, `tools-*` | plain YAML in `tenants/` | Argo CD | ✅ namespaces + quotas for other repos |
 
 New here? Read [ONBOARDING.md](ONBOARDING.md) first. Design docs: [ARCHITECTURE.md](ARCHITECTURE.md) (big picture, key decisions) and [docs/lld/](docs/lld/) (one LLD per service).
 
@@ -23,8 +23,9 @@ Git repo Argo CD deploys from: https://github.com/santhoshoruganti/backstage-dep
 brew install minikube helm helmfile
 helm plugin install https://github.com/databus23/helm-diff --verify=false
 ```
-Docker Desktop needs at least **8 GB of memory** (Settings > Resources); minikube gets 6 CPUs / 6 GB.
-With less, the cluster's API server stalls once monitoring runs.
+Docker Desktop: **12 GB of memory or more** (Settings > Resources). minikube gets 6 CPUs / 6 GB by default,
+which the platform alone nearly fills (~4.5 GB); apps and tools in `app-*`/`tools-*` need more
+(after raising Docker's memory: `docker update --memory 8g --memory-swap 8g minikube`).
 
 ## Quick start
 ```bash
@@ -45,6 +46,7 @@ Run `make help` for all commands (`diff`, `down`, `purge`, `status`, `template`,
 ## Layout
 ```
 helmfile.yaml.gotmpl   bootstrap releases (ingress, Argo CD): chart, values, labels, hooks
+tenants/               namespaces (app-*, tools-*) with quotas for workloads from other repos
 argocd-apps/<env>/     Argo CD Applications, one file per app it deploys (read by the root app "platform-apps")
 environments/<env>.yaml  settings for a whole environment (domain, ingress class, git repo)
 apps/<app>/            one folder per app, always the same shape:

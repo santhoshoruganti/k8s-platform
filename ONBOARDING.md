@@ -1,6 +1,25 @@
 # Onboarding guide (start here)
 
-A plain-language map of this repo for someone new to it. Deeper detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/lld/](docs/lld/).
+A plain-language map of this repo for someone new to it.
+
+**Scope: this is the platform (SRE) repo.** It runs the shared tools (ingress, Argo CD, monitoring,
+Backstage) and decides where other teams may deploy. Application code and its Kubernetes manifests
+live in **separate repos**, which Argo CD deploys into namespaces this repo prepares (section 7).
+
+```mermaid
+flowchart LR
+  p["Platform repo (this)<br/>SRE: tools, Argo CD projects,<br/>tenant namespaces + quotas"]
+  a["Apps repo<br/>developers: code, Dockerfile,<br/>deploy/ manifests"]
+  t["Tools repo<br/>MCP servers"]
+  argo(("Argo CD<br/>(runs from this repo)"))
+  p --> argo
+  argo -- "project platform" --> k1["argocd, backstage,<br/>monitoring, app-*/tools-* namespaces"]
+  argo -- "project apps" --> k2["app-* namespaces"]
+  argo -- "project tools" --> k3["tools-* namespaces"]
+  a -. "watched by" .-> argo
+  t -. "watched by" .-> argo
+```
+ Deeper detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/lld/](docs/lld/).
 
 ## 1. The idea in four sentences
 
@@ -163,7 +182,34 @@ flowchart LR
 - Change a password: edit `secrets/<app>.env` → `make secrets-apply APP=<app>` (Argo CD: `make up APP=argocd`). Grafana also needs `kubectl -n monitoring rollout restart deploy/monitoring-grafana`.
 - Kubernetes Secrets are only base64, not encrypted. Planned next step: Sealed Secrets (encrypted secrets that *can* live in git).
 
-## 6. Fresh setup, in order
+## 6. Platform contract (for app and tool repos)
+
+What the platform **gives** every app:
+
+| Item | Details |
+|---|---|
+| Namespace | `app-<name>` (apps) or `tools-<name>` (tools), created here in `tenants/` with a ResourceQuota and LimitRange |
+| Deployment | An Argo CD Application in `argocd-apps/dev/`, in project `apps` or `tools`, pointing at your repo's `deploy/` folder |
+| URL | `http://<name>.localhost` through NGINX (ingress class `nginx`); ship a `VirtualServer` |
+| Metrics | Prometheus scrapes any `ServiceMonitor` / `PodMonitor` in any namespace |
+| Alerts | Any `PrometheusRule` is loaded automatically |
+| Catalog | Backstage, once your repo has a `catalog-info.yaml` registered |
+
+What every app **must provide**:
+
+| Item | Why |
+|---|---|
+| Kubernetes manifests in its own repo (`deploy/`), image from a registry (e.g. GHCR) | Argo CD deploys them; the platform repo never holds app manifests |
+| CPU/memory **requests** and memory **limits** on every container | The namespace quota rejects pods without them (LimitRange fills defaults, max 1 Gi) |
+| Liveness/readiness probes, `/metrics` endpoint + `ServiceMonitor` | Health in Argo CD, metrics in Grafana |
+| Only namespaced resources, no `ResourceQuota`/`LimitRange` | Project `apps`/`tools` blocks cluster-wide objects; ask SRE for CRDs or RBAC |
+| No `LoadBalancer` Services | Quota allows 0; use a VirtualServer instead |
+| Secrets not in plain git | Until Sealed Secrets exists, ask SRE to create them |
+
+**Onboard a new app:** (1) copy `tenants/app-demo.yaml` → `tenants/app-<name>.yaml`; (2) add `argocd-apps/dev/<name>.yaml`
+with `project: apps`, `repoURL: <apps repo>`, `path: deploy/...`, `namespace: app-<name>`, and *no* `CreateNamespace`; (3) push.
+
+## 7. Fresh setup, in order
 
 ```bash
 make bootstrap                                        # minikube cluster
@@ -179,7 +225,7 @@ make tunnel                                           # second terminal, keep op
 
 URLs (all `admin` / `admin` locally): http://argocd.localhost · http://backstage.localhost · http://grafana.localhost · http://prometheus.localhost · http://alertmanager.localhost
 
-## 7. Make commands (how to run things)
+## 8. Make commands (how to run things)
 
 Run `make help` for the list. `APP=` picks one helmfile app (`ingress` or `argocd`); leave it out for both.
 
@@ -216,7 +262,7 @@ Run `make help` for the list. `APP=` picks one helmfile app (`ingress` or `argoc
 Argo CD apps are not removed with make: delete their file from `argocd-apps/dev/` and push (Argo CD prunes them).
 Running `make down` without `APP=` removes Argo CD too, and then nothing keeps Backstage/monitoring in sync.
 
-## 8. Everyday tasks
+## 9. Everyday tasks
 
 | I want to... | Do this |
 |---|---|
@@ -229,7 +275,7 @@ Running `make down` without `APP=` removes Argo CD too, and then nothing keeps B
 
 **Don't:** edit files in `charts/vendor/` (overwritten on upgrade), `kubectl edit` Argo CD-managed resources (Argo CD reverts them), or commit anything from `secrets/`.
 
-## 9. Glossary
+## 10. Glossary
 
 | Term | Meaning |
 |---|---|
