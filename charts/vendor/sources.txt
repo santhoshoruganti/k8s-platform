@@ -8,3 +8,4 @@
 backstage        https://backstage.github.io/charts      2.13.0
 nginx-ingress    https://helm.nginx.com/stable            2.9.2
 argo-cd          https://argoproj.github.io/argo-helm     10.20.12
+kube-prometheus-stack  https://prometheus-community.github.io/helm-charts  96.9.0
