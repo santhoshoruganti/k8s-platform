@@ -14,7 +14,7 @@ A local Kubernetes platform on minikube, in two layers:
 | `monitoring` | `monitoring` | charts/vendor/kube-prometheus-stack 96.9.0 | Argo CD | ✅ |
 | `tenants` | `app-*`, `tools-*` | plain YAML in `tenants/` | Argo CD | ✅ namespaces + quotas for other repos |
 
-New here? Read [ONBOARDING.md](ONBOARDING.md) first. Design docs: [ARCHITECTURE.md](ARCHITECTURE.md) (big picture, key decisions) and [docs/lld/](docs/lld/) (one LLD per service).
+New here? Read [docs/platform-quick-guide.md](docs/platform-quick-guide.md) (10 min), then [ONBOARDING.md](ONBOARDING.md). Design docs: [ARCHITECTURE.md](ARCHITECTURE.md) (big picture, key decisions) and [docs/lld/](docs/lld/) (one LLD per service).
 
 Git repo Argo CD deploys from: https://github.com/santhoshoruganti/k8s-platform (branch `main`).
 

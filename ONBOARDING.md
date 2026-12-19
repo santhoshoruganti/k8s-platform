@@ -19,7 +19,7 @@ flowchart LR
   a -. "watched by" .-> argo
   t -. "watched by" .-> argo
 ```
- Deeper detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/lld/](docs/lld/).
+ Short version: [docs/platform-quick-guide.md](docs/platform-quick-guide.md). Deeper detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/lld/](docs/lld/).
 
 ## 1. The idea in four sentences
 
