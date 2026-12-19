@@ -1,0 +1,118 @@
+# Backstage: dev (minikube) overrides. Plain YAML, because Argo CD (which deploys Backstage from
+# git) cannot run helmfile templating. Values here mirror environments/dev.yaml: keep them in step
+# (domain "localhost", scheme "http", ingressClassName "nginx").
+backstage:
+  appConfig:
+    app:
+      baseUrl: http://backstage.localhost
+    backend:
+      baseUrl: http://backstage.localhost
+      cors:
+        origin: http://backstage.localhost
+      # Backstage's default CSP has "upgrade-insecure-requests", which makes the browser fetch every
+      # script over https. Without TLS those requests fail and the page stays blank, so turn it off.
+      csp:
+        upgrade-insecure-requests: false
+    auth:
+      providers:
+        guest:
+          # The image runs with NODE_ENV=production; guest login is for local dev only.
+          dangerouslyAllowOutsideDevelopment: true
+          # The one-click "Guest" sign-in acts as the admin user from catalog/users.yaml below.
+          userEntityRef: user:default/admin
+          ownershipEntityRefs:
+            - user:default/admin
+            - group:default/platform-admins
+    # Catalog rules come from the image's app-config.yaml (see backstage.args in values.yaml).
+    # A list in a later config file replaces the earlier one, so this list must include the
+    # image's demo locations as well as our own.
+    catalog:
+      locations:
+        # Demo data shipped inside the image under /app/examples.
+        - type: file
+          target: ./examples/entities.yaml
+        - type: file
+          target: ./examples/template/template.yaml
+          rules:
+            - allow: [Template]
+        - type: file
+          target: ./examples/org.yaml
+          rules:
+            - allow: [User, Group]
+        # Local users, mounted from the backstage-local-users ConfigMap (extraDeploy below).
+        - type: file
+          target: /app/catalog/users.yaml
+          rules:
+            - allow: [User, Group]
+
+  extraVolumes:
+    - name: local-users
+      configMap:
+        name: backstage-local-users
+  extraVolumeMounts:
+    - name: local-users
+      mountPath: /app/catalog
+      readOnly: true
+
+# Exposed through an NGINX VirtualServer (below) instead of a plain Ingress, because it allows
+# different rules per path: the pages need the admin login, /api/ must not have it.
+ingress:
+  enabled: false
+
+extraDeploy:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: backstage-local-users
+    data:
+      users.yaml: |
+        apiVersion: backstage.io/v1alpha1
+        kind: User
+        metadata:
+          name: admin
+        spec:
+          profile:
+            displayName: Admin
+          memberOf: [platform-admins]
+        ---
+        apiVersion: backstage.io/v1alpha1
+        kind: Group
+        metadata:
+          name: platform-admins
+        spec:
+          type: team
+          children: []
+
+  # Browser login prompt. The Secret is built from secrets/backstage.env by scripts/basic-auth-apply.sh.
+  - apiVersion: k8s.nginx.org/v1
+    kind: Policy
+    metadata:
+      name: backstage-basic-auth
+    spec:
+      basicAuth:
+        realm: Backstage (local)
+        secret: backstage-basic-auth
+
+  - apiVersion: k8s.nginx.org/v1
+    kind: VirtualServer
+    metadata:
+      name: backstage
+    spec:
+      host: backstage.localhost
+      ingressClassName: nginx
+      upstreams:
+        - name: backstage
+          service: backstage
+          port: 7007
+      routes:
+        # API calls carry Backstage's own "Authorization: Bearer" token. A basic-auth check here
+        # would reject them, and they are already authenticated by Backstage itself.
+        - path: /api/
+          action:
+            pass: backstage
+        # Everything else (the web UI) asks for the admin login first.
+        - path: /
+          policies:
+            - name: backstage-basic-auth
+          action:
+            pass: backstage

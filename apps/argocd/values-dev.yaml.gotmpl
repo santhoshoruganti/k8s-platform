@@ -1,0 +1,41 @@
+# Argo CD: dev (minikube) overrides. Templated by helmfile from environments/dev.yaml.
+{{- $host := printf "argocd.%s" .Values.domain }}
+
+global:
+  domain: {{ $host }}
+
+configs:
+  cm:
+    # The chart assumes https; set the scheme this environment really uses.
+    url: {{ .Values.scheme }}://{{ $host }}
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: {{ .Values.ingressClassName }}
+    annotations:
+      # Argo CD streams live app status to the UI; buffering would delay those updates.
+      nginx.org/proxy-buffering: "false"
+      nginx.org/proxy-read-timeout: "300s"
+
+# Root "app of apps": watches argocd-apps/<env>/ in git and creates every Application found there.
+# To hand a new app to Argo CD, add its Application file to that folder and push.
+extraObjects:
+  - apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: platform-apps
+      namespace: argocd
+    spec:
+      project: default
+      source:
+        repoURL: {{ .Values.gitRepoUrl }}
+        targetRevision: {{ .Values.gitRevision }}
+        path: argocd-apps/{{ .Environment.Name }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: argocd
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

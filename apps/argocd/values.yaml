@@ -1,0 +1,42 @@
+# Argo CD: base values shared by every environment.
+# No secrets and nothing environment-specific here (those go in values-<env>.yaml.gotmpl).
+# Full chart defaults: charts/vendor/argo-cd/values.yaml
+
+configs:
+  params:
+    # Serve plain HTTP: TLS (when there is any) ends at the ingress controller, not at argocd-server.
+    server.insecure: true
+
+  secret:
+    # argocd-secret (with the bcrypt-hashed admin password) is built by scripts/argocd-admin-apply.sh
+    # from secrets/argocd.env, so the password never sits in git or Helm values.
+    # argocd-server adds its own server.secretkey to that Secret on first start.
+    createSecret: false
+
+# SSO and notifications are not used yet; leaving them off saves two pods.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+
+# Memory limits but no CPU limits, same policy as Backstage.
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+server:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+repoServer:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+applicationSet:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+redis:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }

@@ -1,0 +1,66 @@
+# Backstage: base values shared by every environment.
+# No secrets and nothing environment-specific here (those go in values-<env>.yaml.gotmpl).
+# Full chart defaults: charts/vendor/backstage/values.yaml
+
+backstage:
+  image:
+    registry: ghcr.io
+    repository: backstage/backstage   # public demo image; switch to your own image when you add plugins
+    tag: "1.55.2"
+    pullPolicy: IfNotPresent
+
+  # Load the image's own app-config.yaml first: it enables the frontend plugins (app.packages: all),
+  # maps the catalog page to "/", and sets catalog rules. Without it the UI shows 404 on "/" and
+  # "No implementation available for apiRef{plugin.notifications.service}".
+  # The chart appends --config app-config-from-configmap.yaml (appConfig below) last, so ours wins.
+  # Backstage merges objects across files, but a list in a later file replaces the earlier list.
+  # Not app-config.production.yaml: its backend.listen is a string while app-config.yaml's is an
+  # object, and Backstage crashes on the mix. Everything it sets (URLs, Postgres, catalog) is in ours.
+  args:
+    - --config
+    - app-config.yaml
+
+  # Rendered into a ConfigMap and passed with --config.
+  # ${VAR} placeholders are resolved by Backstage at runtime from env vars.
+  # The chart injects POSTGRES_HOST/PORT/USER/PASSWORD itself when postgresql.enabled=true;
+  # the password comes from the backstage-secrets Secret (see postgresql.auth below).
+  appConfig:
+    app:
+      title: Santhosh AI Dev Platform
+    organization:
+      name: Santhosh AI Dev Platform
+    backend:
+      database:
+        client: pg
+        connection:
+          host: ${POSTGRES_HOST}
+          port: ${POSTGRES_PORT}
+          user: ${POSTGRES_USER}
+          password: ${POSTGRES_PASSWORD}
+
+  # Memory limit but no CPU limit: avoids CPU throttling while protecting the node from leaks.
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+
+postgresql:
+  enabled: true
+  auth:
+    username: backstage
+    # Created by scripts/secrets-apply.sh from secrets/backstage.env, never stored in git.
+    existingSecret: backstage-secrets
+    secretKeys:
+      userPasswordKey: POSTGRES_PASSWORD
+      adminPasswordKey: POSTGRES_ADMIN_PASSWORD
+  primary:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+    persistence:
+      size: 2Gi

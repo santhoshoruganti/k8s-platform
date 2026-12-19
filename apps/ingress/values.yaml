@@ -1,0 +1,22 @@
+# F5 NGINX Ingress Controller (chart: charts/vendor/nginx-ingress).
+# The community kubernetes/ingress-nginx project was retired in March 2026; this is
+# the NGINX-maintained controller. Full defaults: charts/vendor/nginx-ingress/values.yaml
+
+controller:
+  replicaCount: 1
+
+  ingressClass:
+    name: nginx
+    create: true
+    setAsDefaultIngress: true
+
+  service:
+    # On minikube, `minikube tunnel` gives LoadBalancer services the address 127.0.0.1.
+    type: LoadBalancer
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi

@@ -1,0 +1,29 @@
+# Argo CD deploys Backstage from this repo: the vendored chart plus our values files.
+# Change Backstage by committing to apps/backstage/ and pushing; Argo CD syncs within ~3 minutes.
+# Secrets are not in git: create them once with `make secrets-apply APP=backstage`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: backstage
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/santhoshoruganti/backstage-deploy.git
+    targetRevision: main
+    path: charts/vendor/backstage
+    helm:
+      releaseName: backstage
+      # Relative to the chart folder; Argo CD allows files anywhere inside the same repo.
+      valueFiles:
+        - ../../../apps/backstage/values.yaml
+        - ../../../apps/backstage/values-dev.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: backstage
+  syncPolicy:
+    automated:
+      prune: true      # delete resources that were removed from git
+      selfHeal: true   # undo manual kubectl changes
+    syncOptions:
+      - CreateNamespace=true

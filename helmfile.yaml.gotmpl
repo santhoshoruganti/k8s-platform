@@ -1,0 +1,53 @@
+# The bootstrap layer: what must exist before Argo CD can deploy anything (ingress, Argo CD itself).
+# Every other app (Backstage, ...) is deployed by Argo CD from argocd-apps/<env>/ in git.
+#
+#   helmfile -e dev sync                   # everything here
+#   helmfile -e dev -l app=argocd sync     # one release
+#
+# The Makefile wraps these; see `make help`.
+
+environments:
+  dev:
+    values:
+      - environments/dev.yaml
+---
+# Charts are vendored: copied into charts/vendor/ by `make vendor` (versions in
+# charts/vendor/sources.txt), so deploys need no chart repository and upgrades show up as git diffs.
+
+helmDefaults:
+  createNamespace: true
+  wait: true
+  timeout: 600
+
+releases:
+  # ---------------------------------------------------------------- ingress
+  - name: nginx-ingress
+    namespace: ingress
+    chart: ./charts/vendor/nginx-ingress   # 2.9.2, see charts/vendor/sources.txt
+    # Sub-charts are vendored too; don't let helm try to download them again.
+    skipDeps: true
+    labels:
+      app: ingress
+      tier: platform
+    values:
+      - apps/ingress/values.yaml
+
+  # ----------------------------------------------------------------- argocd
+  - name: argocd
+    namespace: argocd
+    chart: ./charts/vendor/argo-cd         # 10.20.12, see charts/vendor/sources.txt
+    skipDeps: true
+    labels:
+      app: argocd
+      tier: platform
+    needs:
+      - ingress/nginx-ingress
+    values:
+      - apps/argocd/values.yaml
+      - apps/argocd/values-{{ .Environment.Name }}.yaml.gotmpl
+    hooks:
+      # Builds "argocd-secret" with the bcrypt-hashed admin password from secrets/argocd.env.
+      - events: ["presync"]
+        showlogs: true
+        command: ./scripts/argocd-admin-apply.sh
+        args: ["argocd"]

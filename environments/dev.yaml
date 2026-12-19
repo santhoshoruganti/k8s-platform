@@ -1,0 +1,15 @@
+# Settings shared by every app in the "dev" (minikube) environment.
+# Referenced from apps/*/values-dev.yaml.gotmpl as {{ .Values.<key> }} (helmfile apps only).
+# Argo CD apps use plain apps/*/values-dev.yaml: if you change domain/scheme here, update those too.
+
+# Chrome and Firefox resolve <anything>.localhost to 127.0.0.1 (no /etc/hosts editing) and treat it
+# as a secure context even over plain http. Backstage's UI needs a secure context: on a plain-http
+# hostname such as *.nip.io it fails with "globalThis.crypto.randomUUID is not a function".
+# `minikube tunnel` exposes the ingress controller on 127.0.0.1:80.
+domain: localhost
+scheme: http
+ingressClassName: nginx
+
+# Git repo Argo CD deploys from. The root Application reads argocd-apps/<env>/ in it.
+gitRepoUrl: https://github.com/santhoshoruganti/backstage-deploy.git
+gitRevision: main

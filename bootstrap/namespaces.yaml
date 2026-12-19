@@ -1,0 +1,31 @@
+# One namespace per concern. Helmfile also creates them on demand;
+# declaring them here keeps ownership labels in one place.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ingress
+  labels: { platform.k8s/tier: platform }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backstage
+  labels: { platform.k8s/tier: platform }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels: { platform.k8s/tier: platform }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+  labels: { platform.k8s/tier: platform }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: apps
+  labels: { platform.k8s/tier: workloads }
