@@ -104,7 +104,42 @@ To see the final merged result for an Argo CD app:
 
 **Left default:** all alert rules and Grafana dashboards, scrape intervals, exporter settings, image versions.
 
-## 4. Secrets (passwords): how they are handled
+## 4. How a chart works (where the Kubernetes files are)
+
+Helm calls this the **chart structure**; turning templates + values into YAML is **rendering**.
+
+```
+charts/vendor/<chart>/
+├── Chart.yaml      chart name, version, list of sub-charts ("dependencies")
+├── values.yaml     every setting with its default            ← apps/<app>/values*.yaml override these
+├── charts/         sub-charts, same layout (e.g. backstage → postgresql)
+└── templates/      the Kubernetes YAML with {{ placeholders }} ← Deployments, Services, ... are HERE
+    ├── *-deployment.yaml, service.yaml, ingress.yaml, hpa.yaml, pdb.yaml, ...
+    └── _helpers.tpl  reusable snippets (names, labels); creates nothing itself
+```
+
+| Term | Meaning here |
+|---|---|
+| Template | A file in `templates/` with placeholders like `{{ .Values.backstage.resources }}` |
+| Values | The settings that fill those placeholders |
+| Values precedence | chart `values.yaml` → `apps/<app>/values.yaml` → `values-dev.yaml` (later wins) |
+| Rendering | `helm template`: merge values, fill templates, output plain Kubernetes YAML |
+| Release | One installed copy of a chart (e.g. `backstage` in namespace `backstage`) |
+| Sub-chart / dependency | A chart inside a chart (`charts/`), configured under its name, e.g. `postgresql:` |
+
+**Example: one value's journey**
+
+| You set in `apps/backstage/values.yaml` | Read by | Becomes |
+|---|---|---|
+| `backstage.image.tag: "1.55.2"` | `templates/backstage-deployment.yaml` (via `_helpers.tpl`) | `image: ghcr.io/backstage/backstage:1.55.2` |
+| `backstage.resources` | `templates/backstage-deployment.yaml` | the container's `resources:` |
+| `postgresql.primary.persistence.size: 2Gi` | `charts/postgresql/templates/primary/statefulset.yaml` | the Postgres volume size |
+
+**Find where a value is used:** `grep -rn "Values.backstage.resources" charts/vendor/backstage/templates/`
+**Find what a component accepts:** open its template, note the `.Values...` paths, check defaults in `values.yaml`.
+A key no template reads does nothing, so a typo in a values file fails silently; check with `helm template`.
+
+## 5. Secrets (passwords): how they are handled
 
 **Golden rule: no real password is ever committed to git.**
 
@@ -128,7 +163,7 @@ flowchart LR
 - Change a password: edit `secrets/<app>.env` → `make secrets-apply APP=<app>` (Argo CD: `make up APP=argocd`). Grafana also needs `kubectl -n monitoring rollout restart deploy/monitoring-grafana`.
 - Kubernetes Secrets are only base64, not encrypted. Planned next step: Sealed Secrets (encrypted secrets that *can* live in git).
 
-## 5. Fresh setup, in order
+## 6. Fresh setup, in order
 
 ```bash
 make bootstrap                                        # minikube cluster
@@ -144,7 +179,7 @@ make tunnel                                           # second terminal, keep op
 
 URLs (all `admin` / `admin` locally): http://argocd.localhost · http://backstage.localhost · http://grafana.localhost · http://prometheus.localhost · http://alertmanager.localhost
 
-## 6. Make commands (how to run things)
+## 7. Make commands (how to run things)
 
 Run `make help` for the list. `APP=` picks one helmfile app (`ingress` or `argocd`); leave it out for both.
 
@@ -181,7 +216,7 @@ Run `make help` for the list. `APP=` picks one helmfile app (`ingress` or `argoc
 Argo CD apps are not removed with make: delete their file from `argocd-apps/dev/` and push (Argo CD prunes them).
 Running `make down` without `APP=` removes Argo CD too, and then nothing keeps Backstage/monitoring in sync.
 
-## 7. Everyday tasks
+## 8. Everyday tasks
 
 | I want to... | Do this |
 |---|---|
@@ -194,7 +229,7 @@ Running `make down` without `APP=` removes Argo CD too, and then nothing keeps B
 
 **Don't:** edit files in `charts/vendor/` (overwritten on upgrade), `kubectl edit` Argo CD-managed resources (Argo CD reverts them), or commit anything from `secrets/`.
 
-## 8. Glossary
+## 9. Glossary
 
 | Term | Meaning |
 |---|---|
