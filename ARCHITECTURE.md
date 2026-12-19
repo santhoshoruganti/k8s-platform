@@ -24,7 +24,7 @@ flowchart TB
     secrets["secrets/*.env<br/>(gitignored)"]
     tunnel["minikube tunnel<br/>127.0.0.1:80"]
   end
-  github[("GitHub<br/>santhoshoruganti/backstage-deploy<br/>branch main")]
+  github[("GitHub<br/>santhoshoruganti/k8s-platform<br/>branch main")]
 
   subgraph k8s["minikube cluster (Docker driver, 6 CPU / 6 GB)"]
     subgraph boot["Bootstrap layer: deployed by helmfile"]

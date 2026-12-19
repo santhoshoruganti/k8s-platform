@@ -9,7 +9,7 @@ metadata:
 spec:
   project: platform
   source:
-    repoURL: https://github.com/santhoshoruganti/backstage-deploy.git
+    repoURL: https://github.com/santhoshoruganti/k8s-platform.git
     targetRevision: main
     path: charts/vendor/backstage
     helm:

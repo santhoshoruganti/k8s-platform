@@ -11,5 +11,5 @@ scheme: http
 ingressClassName: nginx
 
 # Git repo Argo CD deploys from. The root Application reads argocd-apps/<env>/ in it.
-gitRepoUrl: https://github.com/santhoshoruganti/backstage-deploy.git
+gitRepoUrl: https://github.com/santhoshoruganti/k8s-platform.git
 gitRevision: main

@@ -150,8 +150,8 @@ charts/vendor/<chart>/
 
 | You set in `apps/backstage/values.yaml` | Read by | Becomes |
 |---|---|---|
-| `backstage.image.tag: "1.55.2"` | `templates/backstage-deployment.yaml` (via `_helpers.tpl`) | `image: ghcr.io/backstage/backstage:1.55.2` |
-| `backstage.resources` | `templates/backstage-deployment.yaml` | the container's `resources:` |
+| `backstage.image.tag: "1.55.2"` | `templates/k8s-platformment.yaml` (via `_helpers.tpl`) | `image: ghcr.io/backstage/backstage:1.55.2` |
+| `backstage.resources` | `templates/k8s-platformment.yaml` | the container's `resources:` |
 | `postgresql.primary.persistence.size: 2Gi` | `charts/postgresql/templates/primary/statefulset.yaml` | the Postgres volume size |
 
 **Find where a value is used:** `grep -rn "Values.backstage.resources" charts/vendor/backstage/templates/`

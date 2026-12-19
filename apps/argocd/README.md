@@ -45,7 +45,7 @@ kubectl -n argocd port-forward svc/argocd-server 8080:80   # bypasses ingress: h
 
 ## What it deploys (app of apps)
 The root Application `platform-apps` (defined in `values-dev.yaml.gotmpl`, created by helmfile) watches
-`argocd-apps/dev/` in https://github.com/santhoshoruganti/backstage-deploy and creates every
+`argocd-apps/dev/` in https://github.com/santhoshoruganti/k8s-platform and creates every
 Application in it. Today that is `backstage`. All apps auto-sync, prune and self-heal.
 
 Argo CD checks git every ~3 minutes. To sync at once: **Refresh** in the UI, or

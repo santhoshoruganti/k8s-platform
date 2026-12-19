@@ -16,7 +16,7 @@ A local Kubernetes platform on minikube, in two layers:
 
 New here? Read [ONBOARDING.md](ONBOARDING.md) first. Design docs: [ARCHITECTURE.md](ARCHITECTURE.md) (big picture, key decisions) and [docs/lld/](docs/lld/) (one LLD per service).
 
-Git repo Argo CD deploys from: https://github.com/santhoshoruganti/backstage-deploy (branch `main`).
+Git repo Argo CD deploys from: https://github.com/santhoshoruganti/k8s-platform (branch `main`).
 
 ## Prerequisites
 ```bash

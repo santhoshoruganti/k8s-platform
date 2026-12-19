@@ -26,7 +26,7 @@ flowchart LR
     apps["Applications<br/>platform-apps, backstage, monitoring"]
     ctrl -.-> apps
   end
-  repo -- "https, public repo, no credentials" --> gh[("GitHub<br/>backstage-deploy@main")]
+  repo -- "https, public repo, no credentials" --> gh[("GitHub<br/>k8s-platform@main")]
   ctrl -- "apply / prune / self-heal" --> cluster["namespaces backstage, monitoring"]
 ```
 
