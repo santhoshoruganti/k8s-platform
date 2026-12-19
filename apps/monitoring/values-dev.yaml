@@ -1,0 +1,94 @@
+# Monitoring: dev (minikube) overrides. Plain YAML, because Argo CD (which deploys monitoring from
+# git) cannot run helmfile templating. Values mirror environments/dev.yaml: keep them in step
+# (domain "localhost", scheme "http", ingressClassName "nginx").
+
+# On minikube these control-plane components only listen on 127.0.0.1 inside the node, so Prometheus
+# can't scrape them. Turning them off also removes their alert rules, which would otherwise fire forever.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Links in alerts and the UI point here.
+    externalUrl: http://prometheus.localhost
+
+alertmanager:
+  alertmanagerSpec:
+    externalUrl: http://alertmanager.localhost
+
+grafana:
+  grafana.ini:
+    server:
+      root_url: http://grafana.localhost
+
+# Routing through NGINX VirtualServers (they handle Grafana's live websocket without extra annotations).
+# Prometheus and Alertmanager have no login of their own, so they get the admin/admin basic-auth
+# Policy; its Secret monitoring-basic-auth is built by `make secrets-apply APP=monitoring`.
+# Grafana has its own login page, so it gets no extra prompt.
+extraManifests:
+  - apiVersion: k8s.nginx.org/v1
+    kind: Policy
+    metadata:
+      name: monitoring-basic-auth
+    spec:
+      basicAuth:
+        realm: Monitoring (local)
+        secret: monitoring-basic-auth
+
+  - apiVersion: k8s.nginx.org/v1
+    kind: VirtualServer
+    metadata:
+      name: prometheus
+    spec:
+      host: prometheus.localhost
+      ingressClassName: nginx
+      policies:
+        - name: monitoring-basic-auth
+      upstreams:
+        - name: prometheus
+          service: monitoring-prometheus
+          port: 9090
+      routes:
+        - path: /
+          action:
+            pass: prometheus
+
+  - apiVersion: k8s.nginx.org/v1
+    kind: VirtualServer
+    metadata:
+      name: alertmanager
+    spec:
+      host: alertmanager.localhost
+      ingressClassName: nginx
+      policies:
+        - name: monitoring-basic-auth
+      upstreams:
+        - name: alertmanager
+          service: monitoring-alertmanager
+          port: 9093
+      routes:
+        - path: /
+          action:
+            pass: alertmanager
+
+  - apiVersion: k8s.nginx.org/v1
+    kind: VirtualServer
+    metadata:
+      name: grafana
+    spec:
+      host: grafana.localhost
+      ingressClassName: nginx
+      upstreams:
+        - name: grafana
+          service: monitoring-grafana
+          port: 80
+      routes:
+        - path: /
+          action:
+            pass: grafana

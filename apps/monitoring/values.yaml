@@ -1,0 +1,72 @@
+# Monitoring (kube-prometheus-stack): Prometheus, Alertmanager, Grafana, node-exporter,
+# kube-state-metrics and the Prometheus Operator. Base values shared by every environment.
+# No secrets and nothing environment-specific here (those go in values-<env>.yaml).
+# Full chart defaults: charts/vendor/kube-prometheus-stack/values.yaml
+
+# Shorter resource names: monitoring-prometheus, monitoring-alertmanager, monitoring-operator, ...
+fullnameOverride: monitoring
+
+prometheusOperator:
+  # The admission webhook only validates PrometheusRule syntax. It needs certificate-patching jobs
+  # that fight with Argo CD's self-heal, so it's off; the operator then serves plain HTTP internally.
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+prometheus:
+  prometheusSpec:
+    # Pick up ServiceMonitors, PodMonitors, Probes and rules from every app and namespace, not only
+    # the ones labelled for this Helm release. Other apps add their own monitors later.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+    retention: 7d
+    retentionSize: 4GB
+    # Keep metrics across restarts.
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 5Gi
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+      limits: { memory: 2Gi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }
+
+grafana:
+  # Admin login comes from the Secret monitoring-secrets (built from secrets/monitoring.env by
+  # `make secrets-apply APP=monitoring`), never from git.
+  admin:
+    existingSecret: monitoring-secrets
+    userKey: GRAFANA_ADMIN_USER
+    passwordKey: GRAFANA_ADMIN_PASSWORD
+  # No persistence: dashboards and the Prometheus data source are provisioned from the chart on
+  # every start, and the admin password is re-applied from the Secret each time the pod restarts.
+  persistence:
+    enabled: false
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 64Mi }
