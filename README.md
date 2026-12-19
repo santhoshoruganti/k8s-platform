@@ -14,6 +14,8 @@ A local Kubernetes platform on minikube, in two layers:
 | `monitoring` | `monitoring` | charts/vendor/kube-prometheus-stack 96.9.0 | Argo CD | ✅ |
 | stateless demo apps | `apps` | `charts/stateless-app` | | planned |
 
+Design docs: [ARCHITECTURE.md](ARCHITECTURE.md) (big picture, key decisions) and [docs/lld/](docs/lld/) (one LLD per service).
+
 Git repo Argo CD deploys from: https://github.com/santhoshoruganti/backstage-deploy (branch `main`).
 
 ## Prerequisites
@@ -51,6 +53,8 @@ apps/<app>/            one folder per app, always the same shape:
                            helmfile apps, plain .yaml for Argo CD apps (Argo CD can't run helmfile)
   secrets.example.env      the secret keys the app needs (fake values; committed)
   README.md                owner notes: URL, dependencies, debugging
+ARCHITECTURE.md        architecture overview, diagrams, key decisions
+docs/lld/              low-level design per service + Argo CD mapping
 charts/                our own charts (generic chart for stateless apps)
 bootstrap/             one-time cluster setup
 scripts/               secrets tooling (secrets-apply.sh, basic-auth-apply.sh, argocd-admin-apply.sh), vendor-chart.sh
