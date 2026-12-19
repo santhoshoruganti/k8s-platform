@@ -1,0 +1,10 @@
+# Upstream charts copied into charts/vendor/<name>/ by `make vendor`.
+# To upgrade: change the version here, run `make vendor CHART=<name>`, review `git diff charts/vendor/<name>`,
+# then `make diff APP=<app>` and `make up APP=<app>`.
+# Never edit files under charts/vendor/<name>/: the next `make vendor` overwrites them.
+# Put changes in apps/<app>/values*.yaml instead.
+#
+# name           repository                              version
+backstage        https://backstage.github.io/charts      2.13.0
+nginx-ingress    https://helm.nginx.com/stable            2.9.2
+argo-cd          https://argoproj.github.io/argo-helm     10.20.12
