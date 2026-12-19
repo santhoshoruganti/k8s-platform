@@ -23,9 +23,4 @@ kind: Namespace
 metadata:
   name: argocd
   labels: { platform.k8s/tier: platform }
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: apps
-  labels: { platform.k8s/tier: workloads }
+# Namespaces for workloads from other repos (app-*, tools-*) are in tenants/, deployed by Argo CD.

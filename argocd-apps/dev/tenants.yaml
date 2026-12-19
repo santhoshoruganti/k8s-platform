@@ -1,0 +1,20 @@
+# Namespaces with quotas for workloads from other repos (see tenants/README.md).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tenants
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/santhoshoruganti/backstage-deploy.git
+    targetRevision: main
+    path: tenants
+    directory:
+      exclude: README.md
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: false     # never auto-delete a namespace (and everything in it) because a file moved
+      selfHeal: true

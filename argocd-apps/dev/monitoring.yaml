@@ -6,7 +6,7 @@ metadata:
   name: monitoring
   namespace: argocd
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://github.com/santhoshoruganti/backstage-deploy.git
     targetRevision: main

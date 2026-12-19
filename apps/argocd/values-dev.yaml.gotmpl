@@ -18,16 +18,73 @@ server:
       nginx.org/proxy-buffering: "false"
       nginx.org/proxy-read-timeout: "300s"
 
-# Root "app of apps": watches argocd-apps/<env>/ in git and creates every Application found there.
-# To hand a new app to Argo CD, add its Application file to that folder and push.
+# Argo CD Projects (guard rails) and the root "app of apps". They live here, created by helmfile,
+# because they must exist before Argo CD can sync anything from git.
+#   platform: this repo; SRE-owned tools; may create cluster-wide resources (CRDs, namespaces, RBAC).
+#   apps:     application teams' repos; only namespaces app-*; no cluster-wide resources, no quota edits.
+#   tools:    tooling repos (e.g. MCP servers); only namespaces tools-*; same limits as apps.
+# Namespaces app-* / tools-* (with ResourceQuota + LimitRange) are created by this repo, in tenants/.
 extraObjects:
+  - apiVersion: argoproj.io/v1alpha1
+    kind: AppProject
+    metadata:
+      name: platform
+      namespace: argocd
+    spec:
+      description: Platform tools owned by SRE, from the platform repo
+      sourceRepos:
+        - {{ .Values.gitRepoUrl }}
+      destinations:
+        - { server: https://kubernetes.default.svc, namespace: argocd }
+        - { server: https://kubernetes.default.svc, namespace: backstage }
+        - { server: https://kubernetes.default.svc, namespace: monitoring }
+        - { server: https://kubernetes.default.svc, namespace: kube-system }   # monitoring adds a CoreDNS metrics Service there
+        - { server: https://kubernetes.default.svc, namespace: "app-*" }       # tenants/: namespace, quota, limits
+        - { server: https://kubernetes.default.svc, namespace: "tools-*" }
+      clusterResourceWhitelist:
+        - { group: "*", kind: "*" }
+
+  - apiVersion: argoproj.io/v1alpha1
+    kind: AppProject
+    metadata:
+      name: apps
+      namespace: argocd
+    spec:
+      description: Application teams' services, from their own repos
+      sourceRepos:
+        - https://github.com/santhoshoruganti/*
+      destinations:
+        - { server: https://kubernetes.default.svc, namespace: "app-*" }
+      clusterResourceWhitelist: []          # no CRDs, ClusterRoles or Namespaces
+      namespaceResourceBlacklist:           # quotas are set by the platform, not by the app
+        - { group: "", kind: ResourceQuota }
+        - { group: "", kind: LimitRange }
+
+  - apiVersion: argoproj.io/v1alpha1
+    kind: AppProject
+    metadata:
+      name: tools
+      namespace: argocd
+    spec:
+      description: Tooling such as MCP servers, from their own repos
+      sourceRepos:
+        - https://github.com/santhoshoruganti/*
+      destinations:
+        - { server: https://kubernetes.default.svc, namespace: "tools-*" }
+      clusterResourceWhitelist: []          # read-only RBAC for tools is granted from this repo
+      namespaceResourceBlacklist:
+        - { group: "", kind: ResourceQuota }
+        - { group: "", kind: LimitRange }
+
+  # Root "app of apps": watches argocd-apps/<env>/ in git and creates every Application found there.
+  # To hand a new app to Argo CD, add its Application file to that folder and push.
   - apiVersion: argoproj.io/v1alpha1
     kind: Application
     metadata:
       name: platform-apps
       namespace: argocd
     spec:
-      project: default
+      project: platform
       source:
         repoURL: {{ .Values.gitRepoUrl }}
         targetRevision: {{ .Values.gitRevision }}
