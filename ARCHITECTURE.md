@@ -3,6 +3,7 @@
 How the platform fits together. Detailed per-service designs (LLDs) live in [docs/lld/](docs/lld/).
 Diagrams are [Mermaid](https://mermaid.js.org): they render on GitHub and in VS Code's Markdown preview,
 and they are plain text, so update them in the same commit as the change they describe.
+[docs/diagrams/](docs/diagrams/) holds animated SVG versions of two flows, as a visual aid only.
 
 | Document | What it shows |
 |---|---|
@@ -60,6 +61,10 @@ flowchart LR
   vs -- "optional basic-auth Policy" --> app["App Service → Pod"]
 ```
 
+**Animated view** (illustration only; the diagram above is the reference):
+
+![Animated request flow: browser to Backstage, with and without the password prompt](docs/diagrams/request-flow.svg)
+
 Every app shares port 80 and is told apart by **hostname** (`backstage.localhost`, `argocd.localhost`,
 `grafana.localhost`, `prometheus.localhost`, `alertmanager.localhost`). Browsers resolve `*.localhost`
 to 127.0.0.1 and treat it as a secure context, which Backstage needs.
@@ -80,6 +85,10 @@ sequenceDiagram
   App->>K8s: apply diff (auto-sync, prune, self-heal)
   K8s-->>App: health status
 ```
+
+**Animated view** (illustration only; the diagram above is the reference):
+
+![Animated GitOps deploy flow: git push to running in the cluster](docs/diagrams/gitops-deploy-flow.svg)
 
 Bootstrap changes (ingress, Argo CD) instead go: edit → `make diff APP=<app>` → `make up APP=<app>`.
 
