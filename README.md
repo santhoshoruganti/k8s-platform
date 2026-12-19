@@ -11,7 +11,7 @@ A local Kubernetes platform on minikube, in two layers:
 | `ingress` | `ingress` | charts/vendor/nginx-ingress 2.9.2 (F5 NGINX) | helmfile | ✅ |
 | `argocd` | `argocd` | charts/vendor/argo-cd 10.20.12 | helmfile | ✅ |
 | `backstage` | `backstage` | charts/vendor/backstage 2.13.0 | Argo CD | ✅ |
-| `monitoring` | `monitoring` | kube-prometheus-stack | | planned |
+| `monitoring` | `monitoring` | charts/vendor/kube-prometheus-stack 96.9.0 | Argo CD | ✅ |
 | stateless demo apps | `apps` | `charts/stateless-app` | | planned |
 
 Git repo Argo CD deploys from: https://github.com/santhoshoruganti/backstage-deploy (branch `main`).
@@ -21,17 +21,22 @@ Git repo Argo CD deploys from: https://github.com/santhoshoruganti/backstage-dep
 brew install minikube helm helmfile
 helm plugin install https://github.com/databus23/helm-diff --verify=false
 ```
+Docker Desktop needs at least **8 GB of memory** (Settings > Resources); minikube gets 6 CPUs / 6 GB.
+With less, the cluster's API server stalls once monitoring runs.
 
 ## Quick start
 ```bash
 make bootstrap                    # minikube + metrics-server + namespaces
 make secrets-init APP=backstage   # creates secrets/backstage.env with random passwords
 make secrets-init APP=argocd      # creates secrets/argocd.env (admin password: admin)
+make secrets-init APP=monitoring  # creates secrets/monitoring.env (Grafana/Prometheus login: admin)
 make secrets-apply APP=backstage  # puts Backstage's secrets into the cluster (Argo CD needs them)
+make secrets-apply APP=monitoring
 make up                           # ingress + Argo CD; Argo CD then deploys Backstage from git
 make tunnel                       # separate terminal; keep it running (asks for sudo)
 open http://backstage.localhost  # login admin / admin, then Guest → Enter
 open http://argocd.localhost     # login admin / admin
+open http://grafana.localhost    # login admin / admin
 ```
 Run `make help` for all commands (`diff`, `down`, `purge`, `status`, `template`, `lint`).
 
@@ -61,7 +66,9 @@ Mac, so each app gets its own local port there:
 | App | Browser URL (`make tunnel` running) | Service port | Port-forward local port |
 |---|---|---|---|
 | backstage | http://backstage.localhost | 7007 | 7007 |
-| monitoring (Grafana, planned) | http://grafana.localhost | 80 | 3000 |
+| Grafana | http://grafana.localhost (admin / admin) | 80 | 3000 |
+| Prometheus | http://prometheus.localhost (admin / admin prompt) | 9090 | 9090 |
+| Alertmanager | http://alertmanager.localhost (admin / admin prompt) | 9093 | 9093 |
 | argocd | http://argocd.localhost | 80 | 8080 |
 
 When you add an app, pick a new hostname and a free row in this table.
